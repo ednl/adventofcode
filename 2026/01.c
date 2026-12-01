@@ -29,18 +29,18 @@
 #define FSIZE (N * 4)  // 3 digits +newline
 #define BEG 100   // min 3-digit number
 #define END 1000  // max+1 3-digit number
-#define MAXCOUNT 7  // needed for my input: 7
+#define MAXCOUNT 7  // must catch at least every count, can be higher (needed for my input: 7)
 #define MINMULT (BEG * BEG * BEG)  // min product of three IDs
 
 // Union for quick reset
 typedef union pair {
     uint32_t data;
-    struct { uint16_t id, count; };  // histogram
+    struct { uint16_t id, count; };
 } Pair;
 
 static char input[FSIZE];
-static Pair thing[END];
-static unsigned mult[MAXCOUNT + 1];
+static Pair thing[END];  // histogram of IDs
+static unsigned mult[MAXCOUNT + 1];  // product of IDs per count
 
 int main(void)
 {
@@ -54,9 +54,9 @@ starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    // Reset
+    // Init
     for (unsigned i = BEG; i < END; ++i)
-        thing[i].data = i;
+        thing[i].data = i;  // .id=i, .count=0
 
     // Parse
     const char *s = input;
@@ -75,13 +75,13 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     //         // Three least common (my input: 1 or 2)
     //         part2 *= thing[i].id;
 
-    // Reset
+    // Init
     for (unsigned i = 1; i <= MAXCOUNT; ++i)
         mult[i] = 1;
 
     // Multiply IDs per count
     for (unsigned i = BEG; i < END; ++i)
-        if (thing[i].count)  // faster than multiplying count=0
+        if (thing[i].count)  // faster than multiplying for every count=0
             mult[thing[i].count] *= thing[i].id;
 
     // Three most common
