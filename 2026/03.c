@@ -1,6 +1,6 @@
 /**
  * Advent of Code 2026
- * Day 0: ?
+ * Day 3: ?
  * https://adventofcode.com/2026/day/3
  * By: E. Dronkert https://github.com/ednl
  *
