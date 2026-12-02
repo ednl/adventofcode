@@ -26,9 +26,10 @@
 
 #define FNAME "../aocinput/2026-02-input.txt"
 #define FSIZE (5 << 8)  // 1280, needed for my input: 1076
-#define SIZE ('y' + 1)  // 121+1
-#define BASE 'b'        // 98
+#define SIZE ('y' + 1)  // 121+1  last colour
+#define BASE 'b'        // 98    first colour
 
+// Step size from row to col colour
 static const char step[SIZE][SIZE] = {
     ['r'] = {['r']=6, ['o']=1, ['y']=2, ['g']=3, ['b']=4, ['v']=5},
     ['o'] = {['r']=5, ['o']=6, ['y']=1, ['g']=2, ['b']=3, ['v']=4},
@@ -38,7 +39,7 @@ static const char step[SIZE][SIZE] = {
     ['v'] = {['r']=1, ['o']=2, ['y']=3, ['g']=4, ['b']=5, ['v']=6}};
 
 static char input[FSIZE];
-static unsigned hist[SIZE];
+static unsigned count[SIZE];  // count colours
 
 int main(void)
 {
@@ -50,20 +51,20 @@ int main(void)
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
-    memset(hist + BASE, 0, (SIZE - BASE) * sizeof *hist);
+    memset(count + BASE, 0, (SIZE - BASE) * sizeof *count);  // reset to zero
 #endif
 
     unsigned part1 = 0, part2 = 0;
-    for (const char *s = "r", *t = input; *t & 64; s = t++) {
-        part1 += step[*s][*t];
-        hist[*t]++;
+    for (const char *p = "r", *c = input; *c & 64; p = c++) {  // start at r, until newline
+        part1 += step[*p][*c];  // from previous to current colour
+        count[*c]++;  // count colours
     }
-    for (const char *s = "r", *t = "rvbgyo";; s = t++) {
-        while (*t && !hist[*t])
-            t++;
-        if (!*t)
+    for (const char *p = "r", *c = "rvbgyo";; p = c++) {  // in order of largest step from r
+        while (*c && !count[*c])
+            c++;  // skip missing colours (for my input: y)
+        if (!*c)  // done?
             break;
-        part2 += step[*s][*t] + (hist[*t] - 1) * 6;
+        part2 += step[*p][*c] + (count[*c] - 1) * 6;  // from prev to cur, and 6x (cur-1)
     }
     printf("%u %u\n", part1, part2);  // 3960 6445
 
