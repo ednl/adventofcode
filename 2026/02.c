@@ -29,8 +29,8 @@
 #define SIZE ('y' + 1)  // 121+1  last colour
 #define BASE 'b'        // 98    first colour
 
-// Step size from row to col colour
-static const char step[SIZE][SIZE] = {
+// Step size matrix between colours, from row to col
+static const unsigned char step[][SIZE] = {
     ['r'] = {['r']=6, ['o']=1, ['y']=2, ['g']=3, ['b']=4, ['v']=5},
     ['o'] = {['r']=5, ['o']=6, ['y']=1, ['g']=2, ['b']=3, ['v']=4},
     ['y'] = {['r']=4, ['o']=5, ['y']=6, ['g']=1, ['b']=2, ['v']=3},
