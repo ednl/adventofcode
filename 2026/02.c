@@ -27,8 +27,7 @@
 
 #define FNAME "../aocinput/2026-02-input.txt"
 #define FSIZE (5 << 8)  // 1280, needed for my input: 1076
-#define SIZE ('y' + 1)  // 121+1  last colour
-#define BASE 'b'        // 98    first colour
+#define SIZE ('y' + 1)  // last colour +1
 
 // Step size matrix between colours, from row to col
 static const unsigned char step[][SIZE] = {
