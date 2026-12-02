@@ -13,9 +13,9 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 0.36 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 0.55 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 1.48 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 0.28 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : ? µs
+ *     Raspberry Pi 5 (2.4 GHz)      : ? µs
  */
 
 #include <stdio.h>
@@ -44,16 +44,34 @@ static char input[FSIZE];
 // which is in order of increasing distance from r
 static bool present[SIZE];
 
+// Alternative version
+// static int last(const unsigned fsize)
+// {
+//     for (unsigned i = 5; i; --i) {  // skip r because i=0 anyway
+//         unsigned j = 0;
+//         while (j < fsize && input[j] != "rvbgyo"[i])
+//             j++;
+//         if (j < fsize)
+//             return i;
+//     }
+//     return 0;  // inputlen=0
+// }
+
 int main(void)
 {
+    unsigned fsize = 0;  // needed to vectorize part 1
     if (isatty(fileno(stdin))) {
         FILE *f = fopen(FNAME, "rb");
         if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-        fread(input, 1, sizeof input, f);  // read single bytes until EOF
+        fsize = fread(input, 1, sizeof input, f);  // read single bytes until EOF
         fclose(f);
     } else
         // Read input or example file from pipe or redirected stdin
-        fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
+        fsize = fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
+
+    // Strip newline from fsize, if present
+    while (fsize > 0 && input[fsize - 1] < ' ')
+        fsize--;
 
 #ifdef TIMER
 starttimer();
@@ -61,17 +79,20 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
     unsigned part1 = 0;
-    const char *c = input;
-    for (const char *p = "r"; *c & 64; p = c++) {  // start at r, until newline
-        part1 += step[*p][*c];  // from previous to current colour
-        present[*c] = true;
+    char prev = 'r';
+    for (unsigned i = 0; i < fsize; prev = input[i++]) {
+        part1 += step[prev][input[i]];
+        present[input[i]] = true;  // not needed in alternative version
     }
 
-    unsigned part2 = (c - input) * 6 - 5;  // incorrect for inputlen=0
+    unsigned part2 = fsize * 6 - 5;  // incorrect for inputlen=0
     // Check missing letters in increasing step size from r
     // which means from end of optimal ordering for part 2
-    for (c = "oygbvr"; *c && !present[*c]; ++c)
+    for (const char *c = "oygbvr"; *c && !present[*c]; ++c)
         part2++;  // correction for missing letter(s) from end
+
+    // Alternative version
+    // const unsigned part2 = fsize * 6 - last(fsize);
 
     printf("%u %u\n", part1, part2);  // 3960 6445
 
