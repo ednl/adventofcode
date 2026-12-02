@@ -13,14 +13,15 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 0.76 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 1.42 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 1.77 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 0.36 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : ? µs
+ *     Raspberry Pi 5 (2.4 GHz)      : ? µs
  */
 
 #include <stdio.h>
+#include <unistd.h>  // isatty, fileno
+#include <stdbool.h>
 #ifdef TIMER
-    #include <string.h>  // memset
     #include "../startstoptimer.h"
 #endif
 
@@ -39,33 +40,40 @@ static const unsigned char step[][SIZE] = {
     ['v'] = {['r']=1, ['o']=2, ['y']=3, ['g']=4, ['b']=5, ['v']=6}};
 
 static char input[FSIZE];
-static unsigned count[SIZE];  // count colours
+
+// Only needed if letters are missing from start of "oygbvr"
+// which is in order of increasing distance from r
+static bool present[SIZE];
 
 int main(void)
 {
-    FILE *f = fopen(FNAME, "rb");
-    if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-    fread(input, 1, sizeof input, f);  // read single bytes until EOF
-    fclose(f);
+    if (isatty(fileno(stdin))) {
+        FILE *f = fopen(FNAME, "rb");
+        if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
+        fread(input, 1, sizeof input, f);  // read single bytes until EOF
+        fclose(f);
+    } else
+        // Read input or example file from pipe or redirected stdin
+        fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
-    memset(count + BASE, 0, (SIZE - BASE) * sizeof *count);  // reset to zero
 #endif
 
-    unsigned part1 = 0, part2 = 0;
-    for (const char *p = "r", *c = input; *c & 64; p = c++) {  // start at r, until newline
+    unsigned part1 = 0;
+    const char *c = input;
+    for (const char *p = "r"; *c & 64; p = c++) {  // start at r, until newline
         part1 += step[*p][*c];  // from previous to current colour
-        count[*c]++;  // count colours
+        present[*c] = true;
     }
-    for (const char *p = "r", *c = "rvbgyo";; p = c++) {  // in order of largest step from r
-        while (*c && !count[*c])
-            c++;  // skip missing colours (for my input: y)
-        if (!*c)  // done?
-            break;
-        part2 += step[*p][*c] + (count[*c] - 1) * 6;  // from prev to cur, and 6x (cur-1)
-    }
+
+    unsigned part2 = (c - input) * 6 - 5;  // incorrect for inputlen=0
+    // Check missing letters in increasing step size from r
+    // which means from end of optimal ordering for part 2
+    for (c = "oygbvr"; *c && !present[*c]; ++c)
+        part2++;  // correction for missing letter(s) from end
+
     printf("%u %u\n", part1, part2);  // 3960 6445
 
 #ifdef TIMER
