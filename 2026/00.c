@@ -19,7 +19,9 @@
  */
 
 #include <stdio.h>
+#include <unistd.h>  // isatty, fileno
 #ifdef TIMER
+    // #include <string.h>  // memset
     #include "../startstoptimer.h"
 #endif
 
@@ -30,15 +32,20 @@ static char input[FSIZE];
 
 int main(void)
 {
-    FILE *f = fopen(FNAME, "rb");
-    if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-    // fread(input, sizeof input, 1, f);  // read whole file at once
-    // fread(input, 1, sizeof input, f);  // read single bytes until EOF
-    fclose(f);
+    if (isatty(fileno(stdin))) {
+        FILE *f = fopen(FNAME, "rb");
+        if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
+        // fread(input, sizeof input, 1, f);  // read whole file at once
+        // fread(input, 1, sizeof input, f);  // read single bytes until EOF
+        fclose(f);
+    } else
+        // Read input or example file from pipe or redirected stdin
+        fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
+    // memset(data, 0, sizeof data);
 #endif
 
     unsigned part1 = 0, part2 = 0;
