@@ -19,6 +19,7 @@
  */
 
 #include <stdio.h>
+#include <unistd.h>  // isatty, fileno
 #include <stdint.h>  // uint16_t, uint32_t
 #ifdef TIMER
     #include "../startstoptimer.h"
@@ -30,24 +31,28 @@
 #define BEG 100   // min 3-digit number
 #define END 1000  // max+1 3-digit number
 #define MAXCOUNT 7  // must cover at least every count, may be higher (needed for my input: 7)
-#define MINMULT (BEG * BEG * BEG)  // minimum product of three IDs
+#define MINPROD (BEG * BEG * BEG)  // minimum product of three IDs
 
-// Union for quick reset
-typedef union pair {
+// Union of 2x16=32 for quick reset and easy access
+typedef union thing {
     uint32_t data;
     struct { uint16_t id, count; };
-} Pair;
+} Thing;
 
 static char input[FSIZE];
-static Pair thing[END];  // histogram of IDs
-static unsigned mult[MAXCOUNT + 1];  // product of IDs per count
+static Thing thing[END];  // histogram of IDs
+static unsigned prod[MAXCOUNT + 1];  // product of IDs per count
 
 int main(void)
 {
-    FILE *f = fopen(FNAME, "rb");
-    if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-    fread(input, sizeof input, 1, f);  // read whole file at once
-    fclose(f);
+    if (isatty(fileno(stdin))) {
+        FILE *f = fopen(FNAME, "rb");
+        if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
+        fread(input, sizeof input, 1, f);  // read whole file at once
+        fclose(f);
+    } else
+        // Read input or example file from pipe or redirected stdin
+        fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
 #ifdef TIMER
 starttimer();
@@ -77,20 +82,20 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 
     // Init
     for (unsigned i = 1; i <= MAXCOUNT; ++i)
-        mult[i] = 1;
+        prod[i] = 1;
 
     // Multiply IDs per count
     for (unsigned i = BEG; i < END; ++i)
         if (thing[i].count)  // faster than multiplying 400 IDs for every count=0
-            mult[thing[i].count] *= thing[i].id;
+            prod[thing[i].count] *= thing[i].id;
 
     // Three most common IDs
-    for (unsigned i = MAXCOUNT; part1 < MINMULT; --i)
-        part1 *= mult[i];
+    for (unsigned i = MAXCOUNT; part1 < MINPROD; --i)
+        part1 *= prod[i];
 
     // Three least common IDs
-    for (unsigned i = 1; part2 < MINMULT; ++i)
-        part2 *= mult[i];
+    for (unsigned i = 1; part2 < MINPROD; ++i)
+        part2 *= prod[i];
 
     printf("%u %u\n", part1, part2);  //  689672100 157068288
 
