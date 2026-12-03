@@ -80,7 +80,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
                     part2++;
                 }
             }
-    printf("%u %u\n", part1, part2);  //  300 1219
+    printf("%u %u\n", part1, part2);  // 300 1219
 
 #ifdef TIMER
 }
