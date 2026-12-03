@@ -13,9 +13,9 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 1.09 ms
- *     Mac Mini 2020 (M1 3.2 GHz)    : 1.48 ms
- *     Raspberry Pi 5 (2.4 GHz)      : ? ms
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 1.20 ms
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 1.60 ms
+ *     Raspberry Pi 5 (2.4 GHz)      : 2.70 ms
  */
 
 #include <stdio.h>
@@ -59,13 +59,13 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
                 tree[n++] = (Vec){j, i};
     for (int i = 0; i < n - 1; ++i)
         for (int j = i + 1; j < n; ++j) {
-            // tree[i] = (x,y)
-            // tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
-            // => (x-dy,y+dx)
-            //    (x+dx-dy,y+dx+dy)
             const int dx = tree[j].x - tree[i].x;
             if (dx > 0) {
                 const int dy = tree[j].y - tree[i].y;  // i<j, so always dy>=0
+                // tree[i] = (x,y)
+                // tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
+                // => (x-dy,y+dx)
+                //    (x+dx-dy,y+dy+dx)
                 if (tree[i].x - dy >= 0 &&
                     tree[j].y + dx <  N &&
                     grid[tree[i].y + dx][tree[i].x - dy] == '#' &&
