@@ -14,7 +14,7 @@
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
  *     Macbook Pro 2024 (M4 4.4 GHz) : 1.09 ms
- *     Mac Mini 2020 (M1 3.2 GHz)    : ? ms
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 1.48 ms
  *     Raspberry Pi 5 (2.4 GHz)      : ? ms
  */
 
@@ -66,8 +66,10 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
             const int dx = tree[j].x - tree[i].x;
             if (dx > 0) {
                 const int dy = tree[j].y - tree[i].y;  // i<j, so always dy>=0
-                if (tree[i].x - dy >= 0 && grid[tree[i].y + dx][tree[i].x - dy] == '#' &&
-                    tree[j].y + dx <  N && grid[tree[j].y + dx][tree[j].x - dy] == '#') {
+                if (tree[i].x - dy >= 0 &&
+                    tree[j].y + dx <  N &&
+                    grid[tree[i].y + dx][tree[i].x - dy] == '#' &&
+                    grid[tree[j].y + dx][tree[j].x - dy] == '#') {
                         part1 += dy == 0;
                         part2++;
                     }
