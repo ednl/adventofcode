@@ -13,7 +13,7 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 0.28 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 0.23 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 0.43 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 1.68 µs (was 1.48 in non-vector version)
  */
@@ -59,33 +59,35 @@ static bool present[SIZE];
 
 int main(void)
 {
-    unsigned fsize = 0;  // needed to vectorize part 1
+    unsigned bytes = 0;  // needed to vectorize part 1
     if (isatty(fileno(stdin))) {
         FILE *f = fopen(FNAME, "rb");
         if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-        fsize = fread(input, 1, sizeof input, f);  // read single bytes until EOF
+        bytes = fread(input, 1, sizeof input, f);  // read single bytes until EOF
         fclose(f);
     } else
         // Read input or example file from pipe or redirected stdin
-        fsize = fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
+        bytes = fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
-    // Strip newline from fsize, if present
-    while (fsize > 0 && input[fsize - 1] < ' ')
-        fsize--;
+    unsigned part1, part2;
 
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    unsigned part1 = 0;
+    // Strip newline from fsize, if present
+    if (bytes > 0 && input[bytes - 1] < ' ')
+        bytes--;
+
+    part1 = 0;
     char prev = 'r';
-    for (unsigned i = 0; i < fsize; prev = input[i++]) {
+    for (unsigned i = 0; i < bytes; prev = input[i++]) {
         part1 += step[prev][input[i]];
         present[input[i]] = true;  // not needed in alternative version
     }
 
-    unsigned part2 = fsize * 6 - 5;  // incorrect for inputlen=0
+    part2 = bytes * 6 - 5;  // incorrect for inputlen=0
     // Check missing letters in increasing step size from r
     // which means from end of optimal ordering for part 2
     for (const char *c = "oygbvr"; *c && !present[*c]; ++c)
@@ -94,10 +96,12 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     // Alternative version
     // const unsigned part2 = fsize * 6 - last(fsize);
 
+#ifndef TIMER
     printf("%u %u\n", part1, part2);  // 3960 6445
-
-#ifdef TIMER
+#else
 }
-fprintf(stderr, "Time: %.0f ns\n", stoptimer_us());  // 1000 loops: µs=ns
+    const double LOOPTIME = stoptimer_us();  // 1000 loops: µs=ns
+    printf("%u %u\n", part1, part2);
+    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);
 #endif
 }
