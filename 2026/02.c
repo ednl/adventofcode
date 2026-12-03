@@ -95,11 +95,11 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     // const unsigned part2 = fsize * 6 - last(fsize);
 
 #ifndef TIMER
-    printf("%u %u\n", part1, part2);  // 3960 6445
+    printf("%u\n%u\n", part1, part2);  // 3960 6445
 #else
 }
     const double LOOPTIME = stoptimer_us();
-    printf("%u %u\n", part1, part2);
+    printf("%u\n%u\n", part1, part2);
     fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }

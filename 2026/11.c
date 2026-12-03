@@ -8,8 +8,6 @@
  *     cc -std=c17 -Wall -Wextra -pedantic 11.c
  * Enable timer:
  *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 11.c
- * Test output with timer enabled:
- *     ./a.out | tail -n1
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
@@ -36,11 +34,13 @@ int main(void)
         FILE *f = fopen(FNAME, "rb");
         if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
         // fread(input, sizeof input, 1, f);  // read whole file at once
-        // fread(input, 1, sizeof input, f);  // read single bytes until EOF
+        fread(input, 1, sizeof input, f);  // read single bytes until EOF
         fclose(f);
     } else
         // Read input or example file from pipe or redirected stdin
         fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
+
+    unsigned part1, part2;
 
 #ifdef TIMER
 starttimer();
@@ -48,12 +48,18 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     // memset(data, 0, sizeof data);
 #endif
 
-    unsigned part1 = 0, part2 = 0;
+    part1 = 0;
     // TODO
-    printf("%u %u\n", part1, part2);  //  ? ?
 
-#ifdef TIMER
+    part2 = 0;
+    // TODO
+
+#ifndef TIMER
+    printf("%u\n%u\n", part1, part2);  // ? ?
+#else
 }
-fprintf(stderr, "Time: %.0f ns\n", stoptimer_us());  // 1000 loops: µs=ns
+    const double LOOPTIME = stoptimer_us();
+    printf("%u\n%u\n", part1, part2);
+    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }

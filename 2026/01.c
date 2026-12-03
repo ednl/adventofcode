@@ -8,12 +8,10 @@
  *     cc -std=c17 -Wall -Wextra -pedantic 01.c
  * Enable timer:
  *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 01.c
- * Test output with timer enabled:
- *     ./a.out | tail -n1
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 1.50 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 1.46 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 2.36 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 5.33 µs
  */
@@ -54,6 +52,8 @@ int main(void)
         // Read input or example file from pipe or redirected stdin
         fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
+    unsigned part1, part2;
+
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
@@ -68,10 +68,9 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     for (unsigned i = 0; i < N; s += 4, ++i)
         thing[s[0] * 100 + s[1] * 10 + s[2] - '0' * 111].count++;
 
-    unsigned part1 = 1, part2 = 1;
-
     // Faster but highly specific to my input
     // M4: 1.17 µs, M1: 1.83 µs, Pi5: 4.80 µs
+    // part1 = part2 = 1;
     // for (unsigned i = BEG; i < END; ++i)
     //     if (thing[i].count >= 6)
     //         // Three most common (my input: 6 or 7)
@@ -90,17 +89,21 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
             prod[thing[i].count] *= thing[i].id;
 
     // Three most common IDs
+    part1 = 1;
     for (unsigned i = MAXCOUNT; part1 < MINPROD; --i)
         part1 *= prod[i];
 
     // Three least common IDs
+    part2 = 1;
     for (unsigned i = 1; part2 < MINPROD; ++i)
         part2 *= prod[i];
 
-    printf("%u %u\n", part1, part2);  //  689672100 157068288
-
-#ifdef TIMER
+#ifndef TIMER
+    printf("%u\n%u\n", part1, part2);  //  689672100 157068288
+#else
 }
-fprintf(stderr, "Time: %.0f ns\n", stoptimer_us());  // 1000 loops: µs=ns
+    const double LOOPTIME = stoptimer_us();
+    printf("%u\n%u\n", part1, part2);
+    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }

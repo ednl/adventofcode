@@ -53,16 +53,19 @@ starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    // t0 = tree[i] = (x,y)
-    // t1 = tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
-    // => t2 = (x-dy,y+dx)
-    //    t3 = (x+dx-dy,y+dy+dx)
-
-    int part1 = 0, part2 = 0, n = 0;
+    // Find trees
+    int n = 0;
     for (unsigned y = 0; y < N; ++y)
         for (unsigned x = 0; x < N; ++x)
             if (grid[y][x] == '#')
                 tree[n++] = (Vec){x, y};
+
+    // Find squares from unique pairs as top/right side
+    //   t0 = tree[i] = (x,y)
+    //   t1 = tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
+    //   => t2 = (x-dy,y+dx)
+    //      t3 = (x+dx-dy,y+dy+dx)
+    int part1 = 0, part2 = 0;
     for (int i = 0; i < n - 1; ++i)
         for (int j = i + 1; j < n; ++j)
             if (tree[i].x < tree[j].x) {
