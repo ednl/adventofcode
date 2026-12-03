@@ -14,8 +14,8 @@
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
  *     Macbook Pro 2024 (M4 4.4 GHz) : 1.15 ms
- *     Mac Mini 2020 (M1 3.2 GHz)    : 1.60 ms
- *     Raspberry Pi 5 (2.4 GHz)      : 2.70 ms
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 1.51 ms
+ *     Raspberry Pi 5 (2.4 GHz)      : 2.89 ms
  */
 
 #include <stdio.h>
@@ -53,10 +53,10 @@ starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    // tree[i] = (x,y)
-    // tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
-    // => (x-dy,y+dx)
-    //    (x+dx-dy,y+dy+dx)
+    // t0 = tree[i] = (x,y)
+    // t1 = tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
+    // => t2 = (x-dy,y+dx)
+    //    t3 = (x+dx-dy,y+dy+dx)
 
     int part1 = 0, part2 = 0, n = 0;
     for (unsigned y = 0; y < N; ++y)
@@ -66,11 +66,13 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     for (int i = 0; i < n - 1; ++i)
         for (int j = i + 1; j < n; ++j)
             if (tree[i].x < tree[j].x) {
-                const int dx = tree[j].x - tree[i].x;
+                const int dx = tree[j].x - tree[i].x;  // dx>0
                 const int dy = tree[j].y - tree[i].y;  // i<j, so always dy>=0
-                const int x = tree[i].x - dy;  // tree[i].x + tree[i].y - tree[j].y
-                const int y = tree[j].y + dx;  // tree[j].x + tree[j].y + tree[i].x
-                if (x >= 0 && y < N && grid[tree[i].y + dx][x] == '#' && grid[y][tree[j].x - dy] == '#') {
+                const int x = tree[i].x - dy;  // = (tree[i].x + tree[i].y) - tree[j].y
+                const int y = tree[j].y + dx;  // = (tree[j].x + tree[j].y) + tree[i].x
+                if (x >= 0 && y < N &&
+                        grid[tree[i].y + dx][x] == '#' &&  // = (tree[i].x + tree[i].y) + tree[j].x
+                        grid[y][tree[j].x - dy] == '#') {  // = (tree[j].x - tree[j].y) + tree[i].y
                     part1 += dy == 0;
                     part2++;
                 }
