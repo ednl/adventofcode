@@ -8,14 +8,12 @@
  *     cc -std=c17 -Wall -Wextra -pedantic -Wno-char-subscripts 02.c
  * Enable timer:
  *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 02.c
- * Test output with timer enabled:
- *     ./a.out | tail -n1
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
  *     Macbook Pro 2024 (M4 4.4 GHz) : 0.23 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 0.43 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 1.68 µs (was 1.48 in non-vector version)
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 0.34 µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 1.55 µs (was 1.48 in non-vector version)
  */
 
 #include <stdio.h>
@@ -100,8 +98,8 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     printf("%u %u\n", part1, part2);  // 3960 6445
 #else
 }
-    const double LOOPTIME = stoptimer_us();  // 1000 loops: µs=ns
+    const double LOOPTIME = stoptimer_us();
     printf("%u %u\n", part1, part2);
-    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);
+    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }
