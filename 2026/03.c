@@ -68,11 +68,11 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
             if (tree[i].x < tree[j].x) {
                 const int dx = tree[j].x - tree[i].x;  // dx>0
                 const int dy = tree[j].y - tree[i].y;  // i<j, so always dy>=0
-                const int x = tree[i].x - dy;  // = (tree[i].x + tree[i].y) - tree[j].y
-                const int y = tree[j].y + dx;  // = (tree[j].x + tree[j].y) + tree[i].x
+                const int x = tree[i].x - dy;
+                const int y = tree[j].y + dx;
                 if (x >= 0 && y < N &&
-                        grid[tree[i].y + dx][x] == '#' &&  // = (tree[i].x + tree[i].y) + tree[j].x
-                        grid[y][tree[j].x - dy] == '#') {  // = (tree[j].x - tree[j].y) + tree[i].y
+                        grid[tree[i].y + dx][x] == '#' &&
+                        grid[y][tree[j].x - dy] == '#') {
                     part1 += dy == 0;
                     part2++;
                 }
