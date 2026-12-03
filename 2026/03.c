@@ -13,23 +13,24 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 1.20 ms
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 1.15 ms
  *     Mac Mini 2020 (M1 3.2 GHz)    : 1.60 ms
  *     Raspberry Pi 5 (2.4 GHz)      : 2.70 ms
  */
 
 #include <stdio.h>
 #include <unistd.h>  // isatty, fileno
+#include <stdint.h>
 #ifdef TIMER
     #include "../startstoptimer.h"
 #endif
 
 #define FNAME "../aocinput/2026-03-input.txt"
 #define N 141  // square grid dimensions
-#define TREE (3 << 9) // =1536, needed for my input: 1342
+#define TREE (3<<9) // 1536, needed for my input: 1342
 
 typedef struct vec {
-    int x, y;
+    uint8_t x, y;
 } Vec;
 
 static char grid[N][N + 1];  // +newline
@@ -52,29 +53,28 @@ starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
+    // tree[i] = (x,y)
+    // tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
+    // => (x-dy,y+dx)
+    //    (x+dx-dy,y+dy+dx)
+
     int part1 = 0, part2 = 0, n = 0;
-    for (int i = 0; i < N; ++i)
-        for (int j = 0; j < N; ++j)
-            if (grid[i][j] == '#')
-                tree[n++] = (Vec){j, i};
+    for (unsigned y = 0; y < N; ++y)
+        for (unsigned x = 0; x < N; ++x)
+            if (grid[y][x] == '#')
+                tree[n++] = (Vec){x, y};
     for (int i = 0; i < n - 1; ++i)
-        for (int j = i + 1; j < n; ++j) {
-            const int dx = tree[j].x - tree[i].x;
-            if (dx > 0) {
+        for (int j = i + 1; j < n; ++j)
+            if (tree[i].x < tree[j].x) {
+                const int dx = tree[j].x - tree[i].x;
                 const int dy = tree[j].y - tree[i].y;  // i<j, so always dy>=0
-                // tree[i] = (x,y)
-                // tree[j] = (x+dx,y+dy) where dx>0 && dy>=0
-                // => (x-dy,y+dx)
-                //    (x+dx-dy,y+dy+dx)
-                if (tree[i].x - dy >= 0 &&
-                    tree[j].y + dx <  N &&
-                    grid[tree[i].y + dx][tree[i].x - dy] == '#' &&
-                    grid[tree[j].y + dx][tree[j].x - dy] == '#') {
-                        part1 += dy == 0;
-                        part2++;
-                    }
+                const int x = tree[i].x - dy;  // tree[i].x + tree[i].y - tree[j].y
+                const int y = tree[j].y + dx;  // tree[j].x + tree[j].y + tree[i].x
+                if (x >= 0 && y < N && grid[tree[i].y + dx][x] == '#' && grid[y][tree[j].x - dy] == '#') {
+                    part1 += dy == 0;
+                    part2++;
+                }
             }
-        }
     printf("%u %u\n", part1, part2);  //  300 1219
 
 #ifdef TIMER
