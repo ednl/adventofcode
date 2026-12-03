@@ -50,7 +50,7 @@ starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    // Find trees, store in ragged array per row
+    // Find trees, store in jagged array per row
     for (int i = 0; i < N; ++i) {
         int n = 0;
         for (int j = 0; j < N; ++j)
