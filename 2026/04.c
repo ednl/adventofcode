@@ -11,7 +11,7 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) :  63 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) :  60 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 174 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 273 µs
  */
@@ -27,25 +27,32 @@
 #define FSIZE (3U<<13)  // 24576, needed for my input: 24041
 
 static char input[FSIZE];
-static char line[FSIZE];  // copy without newlines
+static char line[FSIZE];  // copy of input without newlines
+
+static ssize_t linelen(const char *s)
+{
+    const char *t = s;
+    for (; *t != '\n'; ++t);  // find next newline
+    return t - s;
+}
 
 static unsigned fit(const char *pat, const unsigned len)
 {
-    for (unsigned m = 1; m <= len; ++m) {
-        for (unsigned i = 0; i < m; ++i) {
+    for (unsigned m = 1; m <= len; ++m) {  // try increasing lengths
+        for (unsigned i = 0; i < m; ++i) {  // check all congruent indices
             char c = 0;
             for (unsigned j = i; j < len; j += m) {
-                if (pat[j] == '?' || pat[j] == c)
+                if (pat[j] == '?' || pat[j] == c)  // don't care, or good
                     continue;
-                if (c)
-                    goto next_m;
-                c = pat[j];
+                if (c)  // previously seen colour is different
+                    goto next_m;  // can't be this length
+                c = pat[j];  // first colour seen at this congruent index
             }
         }
-        return m;
+        return m;  // all good so this length works
     next_m:;
     }
-    return 0;
+    return 0;  // impossibru
 }
 
 int main(void)
@@ -70,13 +77,11 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     const char *s = input;
     char *dst = line;
     while (*s) {
-        const char *t = s;
-        for (; *t & 32; ++t);  // find next newline
-        const unsigned len = t - s;
+        const unsigned len = linelen(s);
         memcpy(dst, s, len);  // copy string without newline
         dst += len;
         part1 += fit(s, len);
-        s = t + 1;  // skip line+newline
+        s += len + 1;  // skip line +newline
     }
     part2 = fit(line, dst - line);
 
@@ -85,8 +90,8 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     printf("%u\n%u\n", part1, part2);  // 7990 1729
 #else
 }
-    const double LOOPTIME = stoptimer_ms();
+    const double LOOPTIME = stoptimer_us();
     printf("%u\n%u\n", part1, part2);
-    fprintf(stderr, "Time: %.0f us\n", LOOPTIME);  // 1000 loops: ms=µs
+    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }
