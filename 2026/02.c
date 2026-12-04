@@ -27,6 +27,13 @@
 #define FSIZE (5 << 8)  // 1280, needed for my input: 1076
 #define SIZE ('y' + 1)  // last colour +1
 
+// Possible index (rank) calculation
+// #define INDEX 38801460U  // 0..5 << "roygbv"&28
+// static unsigned index(const char c)
+// {
+//     return INDEX >> (c & 28) & 7;
+// }
+
 // Step size matrix between colours, from row to col
 static const unsigned char step[][SIZE] = {
     ['r'] = {['r']=6, ['o']=1, ['y']=2, ['g']=3, ['b']=4, ['v']=5},
