@@ -13,7 +13,7 @@
  * Minimum runtime measurements:
  *     Macbook Pro 2024 (M4 4.4 GHz) :  60 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 161 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 307 µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 306 µs
  */
 
 #include <stdio.h>
