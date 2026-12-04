@@ -11,57 +11,39 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 2.58 ms
- *     Mac Mini 2020 (M1 3.2 GHz)    : 3.76 ms
- *     Raspberry Pi 5 (2.4 GHz)      : 3.84 ms
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 63 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : ? µs
+ *     Raspberry Pi 5 (2.4 GHz)      : ? µs
  */
 
 #include <stdio.h>
 #include <unistd.h>  // isatty, fileno
-#include <string.h>  // memset
-#include <stdbool.h>
+#include <string.h>  // memcpy
 #ifdef TIMER
     #include "../startstoptimer.h"
 #endif
 
-#define EXAMPLE 0
-#if EXAMPLE == 1
-    #define FNAME "../aocinput/2026-04-example1.txt"
-    #define FSIZE (1U<<6)  // 64, needed for example: 46
-#elif EXAMPLE == 2
-    #define FNAME "../aocinput/2026-04-example2.txt"
-    #define FSIZE (3U<<5)  // 96, needed for example: 84
-#else
-    #define FNAME "../aocinput/2026-04-input.txt"
-    #define FSIZE (3U<<13)  // 24576, needed for my input: 24041
-#endif
+#define FNAME "../aocinput/2026-04-input.txt"
+#define FSIZE (3U<<13)  // 24576, needed for my input: 24041
 
 static char input[FSIZE];
-static char match[FSIZE];
+static char line[FSIZE];  // copy without newlines
 
-static size_t fit(const char **pat, const bool ispart1)
+static unsigned fit(const char *pat, const unsigned len)
 {
-    for (size_t m = 0; m < sizeof match; ) {
-        memset(match, '?', ++m);
-        for (size_t i = 0, j = 0;; i++, j++) {  // pat[i], match[j]
-            if ((*pat)[i] == '\n') {
-                if (ispart1) {
-                    *pat += i + 1;
-                    return m;  // part 1: end of line so we have a match
-                }
-                i++;
+    for (unsigned m = 1; m <= len; ++m) {
+        for (unsigned i = 0; i < m; ++i) {
+            char c = 0;
+            for (unsigned j = i; j < len; j += m) {
+                if (pat[j] == '?' || pat[j] == c)
+                    continue;
+                if (c)
+                    goto next_m;
+                c = pat[j];
             }
-            if ((*pat)[i] == '\0')
-                return m;  // part 2: end of input so we have a match
-            if (j == m)
-                j = 0;  // j %= m;
-            if ((*pat)[i] == '?')
-                continue;  // any match is fine
-            if (match[j] == '?')
-                match[j] = (*pat)[i];  // fix match
-            else if (match[j] != (*pat)[i])
-                break;  // this length no worky
         }
+        return m;
+    next_m:;
     }
     return 0;
 }
@@ -86,17 +68,25 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 
     part1 = 0;
     const char *s = input;
-    while (*s)
-        part1 += fit(&s, true);
-    s = input;
-    part2 = fit(&s, false);
+    char *dst = line;
+    while (*s) {
+        const char *t = s;
+        for (; *t & 32; ++t);  // find next newline
+        const unsigned len = t - s;
+        memcpy(dst, s, len);  // copy string without newline
+        dst += len;
+        part1 += fit(s, len);
+        s = t + 1;  // skip line+newline
+    }
+    part2 = fit(line, dst - line);
 
 #ifndef TIMER
+    // Part 1: 2259*1 + 612*2 + 606*3 + 282*4 + 174*5 + 72*6 + 29*7 + 7*8 = 7990
     printf("%u\n%u\n", part1, part2);  // 7990 1729
 #else
 }
     const double LOOPTIME = stoptimer_ms();
     printf("%u\n%u\n", part1, part2);
-    fprintf(stderr, "Time: %.0f us\n", LOOPTIME);  // 1000 loops: µs=ns
+    fprintf(stderr, "Time: %.0f us\n", LOOPTIME);  // 1000 loops: ms=µs
 #endif
 }
