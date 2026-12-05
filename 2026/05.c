@@ -26,7 +26,7 @@
 #endif
 
 #define FNAME "../aocinput/2026-05-input.txt"
-#define FSIZE (1U<<6)  // 64, needed for my input: 50 (example: 34)
+#define FSIZE (1U<<6)  // 64, needed for my input: 50
 #define BUTTON 9  // max number of buttons, needed for my input: 9
 #define N   1000  // max result part 1
 #define N2 10000  // max result part 2
@@ -38,16 +38,16 @@
 typedef enum fun {
     NOP, ADD, MUL, DIV, REP, OCT, BCK
 } Fun;
-typedef struct button {
+typedef struct btn {
     uint16_t fun;
     uint8_t a, b;
-} Button;
+} Btn;
 typedef struct queue {
     uint16_t x, len;
 } Queue;
 
 static char input[FSIZE];
-static Button button[BUTTON];
+static Btn button[BUTTON];
 static Queue qdata[QSIZE];
 static unsigned qhead, qtail;
 static bool seen[N];
@@ -71,7 +71,7 @@ static bool deq(Queue *const val)
 }
 
 // Replace digits a with b in decimal repr of x
-static unsigned rep(unsigned x, const Button btn)
+static unsigned rep(unsigned x, const Btn btn)
 {
     if (!x)
         return btn.a ? 0 : btn.b;
@@ -91,7 +91,7 @@ static unsigned oct(unsigned x)
     return n;
 }
 
-static unsigned press(const unsigned x, const Button btn)
+static unsigned press(const unsigned x, const Btn btn)
 {
     switch (btn.fun) {
         case NOP: return x;
@@ -160,7 +160,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
                     s += 7;
                 }
         }
-        button[n] = (Button){f, a, b};
+        button[n] = (Btn){f, a, b};
     }
 
     part1 = 0;
