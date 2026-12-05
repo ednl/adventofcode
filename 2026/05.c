@@ -11,9 +11,9 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 127 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 223 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 456 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 102 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : ? µs
+ *     Raspberry Pi 5 (2.4 GHz)      : ? µs
  */
 
 #include <stdio.h>
@@ -28,18 +28,15 @@
 #define FNAME "../aocinput/2026-05-input.txt"
 #define FSIZE (1U<<6)  // 64, needed for my input: 50
 #define BUTTON 9  // max number of buttons, needed for my input: 9
-#define N   1000  // max result part 1
+#define N1  1000  // max result part 1
 #define N2 10000  // max result part 2
-#define M      3  // max button presses part 1
-#define QBITS 12  // needed for my input: (1<<12)=4096 > 2796
-#define QSIZE (1U << QBITS)
-#define QMASK (QSIZE - 1)
+#define QSIZE (8192 + 1024)  // 9216, needed for my input: 18+8467
 
 typedef enum fun {
-    NOP, ADD, MUL, DIV, REP, OCT, BCK
+    ADD, MUL, DIV, REP, OCT, BCK
 } Fun;
 typedef struct btn {
-    uint16_t fun;
+    uint16_t f;
     uint8_t a, b;
 } Btn;
 typedef struct queue {
@@ -50,25 +47,8 @@ static char input[FSIZE];
 static Btn button[BUTTON];
 static Queue qdata[QSIZE];
 static unsigned qhead, qtail;
-static bool seen[N];
+static bool seen1[N1];
 static bool seen2[N2];
-
-// Assume queue is never full (needed for my input: 2796)
-static void enq(const Queue val)
-{
-    qdata[qhead++] = val;
-    qhead &= QMASK;
-}
-
-// Assume queue is never full, or else head==tail
-static bool deq(Queue *const val)
-{
-    if (qhead == qtail)
-        return false;
-    *val = qdata[qtail++];
-    qtail &= QMASK;
-    return true;
-}
 
 // Replace digits a with b in decimal repr of x
 static unsigned rep(unsigned x, const Btn btn)
@@ -85,8 +65,7 @@ static unsigned rep(unsigned x, const Btn btn)
 
 static unsigned press(const unsigned x, const Btn btn)
 {
-    switch (btn.fun) {
-        case NOP: return x;
+    switch (btn.f) {
         case ADD: return x * 10 + btn.a;
         case MUL: return x * btn.a;
         case DIV: return x / btn.a;
@@ -95,20 +74,6 @@ static unsigned press(const unsigned x, const Btn btn)
         case BCK: return x / 10;
     }
     __builtin_unreachable();
-}
-
-static bool save(const unsigned x)
-{
-    if (x >= N || seen[x])
-        return false;
-    return (seen[x] = true);
-}
-
-static bool save2(const unsigned x)
-{
-    if (x >= N2 || seen2[x])
-        return false;
-    return (seen2[x] = true);
 }
 
 int main(void)
@@ -128,57 +93,63 @@ int main(void)
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     qhead = qtail = 0;
-    memset(seen, 0, sizeof seen);
+    memset(seen1, 0, sizeof seen1);
     memset(seen2, 0, sizeof seen2);
 #endif
 
     unsigned n = 0;
-    for (const char *s = input + 1; *s && n < BUTTON; ++n) {
-        uint16_t f = NOP;
+    for (const char *s = input + 1; n < BUTTON; ++n) {
+        uint16_t f = 0;
         uint8_t a = 0, b = 0;
         switch (*s) {
-            case '*': f = MUL; a = *(s + 1) & 15; s += 5; break;
-            case '/': f = DIV; a = *(s + 1) & 15; s += 5; break;
-            case 'b': f = BCK; s += 7; break;
-            case 'o': f = OCT; s += 6; break;
-            default:  // digit
-                a = *s & 15;
-                if (*(s + 1) == ']') {
-                    f = ADD;
-                    s += 4;
-                } else {
-                    f = REP;
-                    b = *(s + 3) & 15;
-                    s += 7;
-                }
+        case '*': f = MUL; a = *(s + 1) & 15; s += 5; break;
+        case '/': f = DIV; a = *(s + 1) & 15; s += 5; break;
+        case 'b': f = BCK; s += 7; break;
+        case 'o': f = OCT; s += 6; break;
+        default:  // digit
+            a = *s & 15;
+            if (*(s + 1) == ']') {
+                f = ADD;
+                s += 4;
+            } else {
+                f = REP;
+                b = *(s + 3) & 15;
+                s += 7;
+            }
         }
         button[n] = (Btn){f, a, b};
     }
 
     part1 = 0;
-    enq((Queue){0});
-    save(0);
-    for (Queue q; deq(&q); )
+    qdata[qhead++] = (Queue){0};
+    seen1[0] = true;
+    while (qtail < qhead) {
+        const Queue q = qdata[qtail++];
         for (unsigned i = 0; i < n; ++i) {
-            const unsigned next = press(q.x, button[i]);
-            if (save(next)) {
-                part1 += next;
-                if (q.len < (M - 1))
-                    enq((Queue){next, q.len + 1});
-            }
+            unsigned next = press(q.x, button[i]);
+            next = next < N1 ? next : 0;
+            qdata[qhead] = (Queue){next, q.len + 1};
+            qhead += !(q.len & 2) * !seen1[next];
+            part1 += next * !seen1[next];
+            seen1[next] = true;
         }
+    }
 
     part2 = 0;
-    enq((Queue){0});
-    save2(0);
-    for (Queue q; deq(&q); )
+    qhead = qtail = 0;
+    qdata[qhead++] = (Queue){0};
+    seen2[0] = true;
+    while (qtail < qhead) {
+        const Queue q = qdata[qtail++];
         for (unsigned i = 0; i < n; ++i) {
-            const unsigned next = press(q.x, button[i]);
-            if (save2(next)) {
-                part2 += next;
-                enq((Queue){next, 0});
-            }
+            unsigned next = press(q.x, button[i]);
+            next = next < N2 ? next : 0;
+            qdata[qhead] = (Queue){next, 0};
+            qhead += !seen2[next];
+            part2 += next * !seen2[next];
+            seen2[next] = true;
         }
+    }
 
 #ifndef TIMER
     printf("%u\n%u\n", part1, part2);  // 21505 39105514
