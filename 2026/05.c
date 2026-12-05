@@ -11,7 +11,7 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 163 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 160 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 283 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 475 µs
  */
@@ -73,21 +73,13 @@ static bool deq(Queue *const val)
 // Replace digits a with b in decimal repr of x
 static unsigned rep(unsigned x, const Btn btn)
 {
-    if (!x)
-        return btn.a ? 0 : btn.b;
     unsigned n = 0, p = 1;
-    for (; x; p *= 10, x /= 10) {
+    do {
         const unsigned d = x % 10;
+        x /= 10;
         n += (d == btn.a ? btn.b : d) * p;
-    }
-    return n;
-}
-
-static unsigned oct(unsigned x)
-{
-    unsigned n = 0, p = 1;
-    for (; x; p *= 10, x >>= 3)
-        n += (x & 7) * p;
+        p *= 10;
+    } while (x);
     return n;
 }
 
@@ -99,7 +91,7 @@ static unsigned press(const unsigned x, const Btn btn)
         case MUL: return x * btn.a;
         case DIV: return x / btn.a;
         case REP: return rep(x, btn);
-        case OCT: return oct(x);
+        case OCT: return (x >> 12 & 7) * 10000U + (x >> 9 & 7) * 1000U + (x >> 6 & 7) * 100U + (x >> 3 & 7) * 10U + (x & 7);
         case BCK: return x / 10;
     }
     __builtin_unreachable();
