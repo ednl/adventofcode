@@ -11,7 +11,7 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 160 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 127 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 266 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 472 µs
  */
@@ -161,7 +161,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     for (Queue q; deq(&q); )
         for (unsigned i = 0; i < n; ++i) {
             const unsigned next = press(q.x, button[i]);
-            if (next != q.x && save(next)) {
+            if (save(next)) {
                 part1 += next;
                 if (q.len < (M - 1))
                     enq((Queue){next, q.len + 1});
@@ -174,7 +174,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
     for (Queue q; deq(&q); )
         for (unsigned i = 0; i < n; ++i) {
             const unsigned next = press(q.x, button[i]);
-            if (next != q.x && save2(next)) {
+            if (save2(next)) {
                 part2 += next;
                 enq((Queue){next, 0});
             }
