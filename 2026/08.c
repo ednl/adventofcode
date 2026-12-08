@@ -14,8 +14,8 @@
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
  *     Macbook Pro 2024 (M4 4.4 GHz) : 0.23 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 0.39 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 2.28 µs (with isqrt, or 55.7 µs with sqrtl)
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 0.35 µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 2.28 µs (with isqrt, or 53.9 µs with sqrtl)
  */
 
 #include <stdio.h>
@@ -89,7 +89,8 @@ static unsigned org(int64_t ix, const int seedlen)
         // n^2 + n - 2x <= 0
         // n <= (sqrt(8x + 1) - 1)/2
     #ifndef RPI
-        const int64_t q = (sqrtl(ix * 8 + 1) - 1) / 2;
+        // const int64_t q = ((int64_t)sqrtl(ix * 8 + 1) - 1) / 2;  // 10% faster on Pi5 (53.9 vs. 59.3 µs)
+        const int64_t q = (sqrtl(ix * 8 + 1) - 1) / 2;  // 15% faster on M1/M4 (M4: 0.23 vs. 0.28 µs)
     #else
         const int64_t q = (isqrt(ix * 8 + 1) - 1) / 2;
     #endif
