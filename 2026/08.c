@@ -6,20 +6,26 @@
  *
  * Compile:
  *     cc -std=c17 -Wall -Wextra -pedantic 08.c -lm
+ * Compile without math.h:
+ *     cc -DRPI 08.c
  * Enable timer:
  *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 08.c -lm
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 273 ns
- *     Mac Mini 2020 (M1 3.2 GHz)    : ? ns
- *     Raspberry Pi 5 (2.4 GHz)      : ? ns
+ *     Macbook Pro 2024 (M4 4.4 GHz) :  0.27 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    :  0.39 µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 55.7  µs
  */
 
 #include <stdio.h>
 #include <unistd.h>    // isatty, fileno
 #include <stdint.h>    // int64_t
-#include <math.h>      // sqrtl
+#ifndef RPI
+    #include <math.h>  // sqrtl
+#else
+    #include <limits.h>  // CHAR_BIT
+#endif
 #ifdef TIMER
     #include "../startstoptimer.h"
 #endif
@@ -33,6 +39,37 @@
 static char input[FSIZE];
 static char seed[SEEDLEN];
 static char pass[2][PASSLEN];
+
+#ifdef RPI
+// Width of binary representation without leading zeros.
+// Range: 1..64 (0 => 1).
+// clz = Count Leading Zeros (undefined for n=0)
+static inline int bit_width(const uint64_t n)
+{
+    return (int)sizeof(n) * CHAR_BIT - __builtin_clzll(n | 1);
+}
+
+// Index of most significant bit that is set.
+// Range: 0..63 (0 => 0).
+static inline int msb_index(const uint64_t n)
+{
+    return bit_width(n) - 1;
+}
+
+// Integer square root
+// https://en.wikipedia.org/wiki/Integer_square_root#Example_implementation_in_C
+static int64_t isqrt(const int64_t n)
+{
+    if (n < 2)
+        return n;
+    int64_t x0, x1 = INT64_C(1) << (msb_index(n) / 2 + 1);
+    do {
+        x0 = x1;
+        x1 = (x0 + n / x0) / 2;
+    } while (x0 > x1);
+    return x0;
+}
+#endif
 
 // Triangular number
 // T(0) = 0
@@ -51,7 +88,11 @@ static unsigned org(int64_t ix, const int seedlen)
         // T(n) = n(n+1)/2 <= x
         // n^2 + n - 2x <= 0
         // n <= (sqrt(8x + 1) - 1)/2
+    #ifndef RPI
         const int64_t q = (int64_t)(sqrtl(ix * 8 + 1) - 1) / 2;
+    #else
+        const int64_t q = (isqrt(ix * 8 + 1) - 1) / 2;
+    #endif
         const int64_t r = ix - tri(q);
         // index        0 12 345 6789 01234
         // seed   abcde|a|cb|edc|caed|ebcae|
