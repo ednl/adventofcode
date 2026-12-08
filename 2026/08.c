@@ -5,9 +5,9 @@
  * By: E. Dronkert https://github.com/ednl
  *
  * Compile:
- *     cc -std=c17 -Wall -Wextra -pedantic 08.c
+ *     cc -std=c17 -Wall -Wextra -pedantic 08.c -lm
  * Enable timer:
- *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 08.c
+ *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 08.c -lm
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
@@ -17,81 +17,139 @@
  */
 
 #include <stdio.h>
-#include <unistd.h>  // isatty, fileno
+#include <unistd.h>    // isatty, fileno
+#include <stdint.h>    // int64_t
+#include <inttypes.h>  // PRId64
+#include <math.h>      // sqrtl
 #ifdef TIMER
-    // #include <string.h>  // memset
     #include "../startstoptimer.h"
 #endif
 
-#define EXAMPLE 1
-#if EXAMPLE ==1
+#define EXAMPLE 0
+#if EXAMPLE == 1
     #define FNAME "../aocinput/2026-08-example.txt"
-    #define S "abcde"
-    #define N 60
-    #define L 8
 #else
     #define FNAME "../aocinput/2026-08-input.txt"
-    #define S "hwsvcdtg"
-    #define N 1510
-    #define L 16
 #endif
 #define FSIZE (1U<<6)  // 64, needed for my input: 56
-#define M (N + L - 1)
-#define N2 (100000000000000 + N)
+#define ADD INT64_C(100000000000000)  // part 2
+
+// Triangular number as pair of {n,T(n)}
+typedef struct tripair {
+    int64_t n, Tn;
+} TriPair;
+
+// Triangular quotient and remainder
+typedef struct tridiv {
+    int64_t quot, rem;
+} TriDiv;
 
 static char input[FSIZE];
-static char str[M + 1] = S;
+static char seed[320];
+
+// Triangular number
+// T(0) = 0
+// T(n) = T(n-1) + n = n(n+1)/2
+static int64_t tri(const int64_t n)
+{
+    return n * (n + 1) / 2;
+}
+
+// Largest triangular number <= x
+// e.g. 54->{9,45} and 61->{10,55}
+// T(n) = n(n+1)/2 <= x
+// n^2 + n - 2x <= 0
+// n <= (sqrt(8x + 1) - 1)/2
+static TriPair tripair(const int64_t x)
+{
+    const int64_t n = (sqrtl(x * 8 + 1) - 1) / 2;
+    return (TriPair){n, tri(n)};
+}
+
+// Triangular quotient and remainder
+// e.g. 54->{9,9} and 61->{10,6}
+// T(n) = n(n+1)/2 <= x
+// n^2 + n - 2x <= 0
+// n <= (sqrt(8x + 1) - 1)/2
+static TriDiv tridiv(const int64_t x)
+{
+    const int64_t q = (sqrtl(x * 8 + 1) - 1) / 2;
+    return (TriDiv){q, x - tri(q)};
+}
 
 int main(void)
 {
     if (isatty(fileno(stdin))) {
         FILE *f = fopen(FNAME, "rb");
         if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-        // fread(input, sizeof input, 1, f);  // read whole file at once
         fread(input, 1, sizeof input, f);  // read single bytes until EOF
         fclose(f);
     } else
-        // Read input or example file from pipe or redirected stdin
         fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
-    // memset(data, 0, sizeof data);
 #endif
 
-    // Part 1
-    int k = sizeof S - 1;
-    for (int i = 0; k < M; ++i)
-        for (int j = i * 2; j >= i && k < M; )
-            str[k++] = str[j--];
+    const char *s = input + 6;  // skip "Seed: "
+    int seedlen = 0;
+    while (*s != '\n')
+        seed[seedlen++] = *s++;
+    s += 17;  // skip "\nPassword start: "
+    int start = 0;
+    while (*s != '\n')
+        start = start * 10 + (*s++ & 15);
+    s += 18;  // skip "\nPassword length: "
+    int pwdlen = 0;
+    while (*s != '\n')
+        pwdlen = pwdlen * 10 + (*s++ & 15);
 
-    // Part 2
-    //  0: 01234
-    //  1: 0            1
-    //  2: 21           23
-    //  3: 432          456
-    //  4: 6543         7890         +10
-    //  5: 87654        12345
-    //  6: a98765       678901       +20
-    //  7: cba9876      2345678
-    //  8: edcba987     90123456     +30
-    //  9: gfedcba98    789012345    +40
-    // 10: ihgfedcba9   6789012345   +50
-    // 11: kjihgfedcba  67890123456  +60
+    // Part 1
+    int minlen = start + pwdlen - 1;  // example: 67
+    int len = seedlen;                // example: 5
+    int tri = 0;  // triamgular number index
+    for (; len < minlen; tri++)
+        for (int i = tri * 2; i >= tri; )
+            seed[len++] = seed[i--];
+
+    //  0: 01234                     index add tot
+    //  1: 0            0            0-0     1   1
+    //  2: 21           12           1-2     2   3
+    //  3: 432          345          3-5     3   6
+    //  4: 6543         6789         6-9     4  10
+    //  5: 87654        01234        10-14   5  15
+    //  6: a98765       567890       15-20   6  21
+    //  7: cba9876      1234567      21-27   7  28
+    //  8: edcba987     89012345     28-35   8  36
+    //  9: gfedcba98    678901234    36-44   9  45
+    // 10: ihgfedcba9   5678901234   45-54  10  55
+    // 11: kjihgfedcba  56789012345  55-65  11  66
     //
-    //               1         2         3         4         5         6
-    //      123456789012345678901234567890123456789012345678901234567890123456
+    //                1         2         3         4         5         6
+    //      012345678901234567890123456789012345678901234567890123456789012345
     // abcdeacbedccaedebcaecdebcaaccdebcdeaccdebbedeaccdeacbedeaccdceacbedeacc
     //                                                            ^^^^^^^^
-    //
+    //      00101201230123401234501234560123456701234567801234567890123456789a
+    //      01 2  3   4    5     6      7       8        9         a
+
+    // Part 2
+    int64_t base = ADD + start - 1 - seedlen;  // example: 54 + 100P
+    for (int i = 0; i < pwdlen; ++i) {
+        int64_t j = base++;
+        while (j >= 0) {
+            const TriDiv t = tridiv(j);
+            j = t.quot * 2 - t.rem - seedlen;
+        }
+        putchar(seed[seedlen + j]);
+    }
+    putchar('\n');
 
 #ifndef TIMER
-    printf("%s\n", str + N - 1);  // hgtdcwscvstdcvhg ?
+    // printf("%.*s\n", pwdlen, &seed[start - 1]);  // hgtdcwscvstdcvhg ?
 #else
 }
     const double LOOPTIME = stoptimer_us();
-    printf("%u\n%u\n", part1, part2);
     fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }
