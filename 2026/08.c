@@ -1,21 +1,21 @@
 /**
  * Advent of Code 2026
- * Day 8: ?
+ * Day 8: Word Pass
  * https://adventofcode.com/2026/day/8
  * By: E. Dronkert https://github.com/ednl
  *
  * Compile:
  *     cc -std=c17 -Wall -Wextra -pedantic 08.c -lm
- * Compile without math.h:
- *     cc -DRPI 08.c
+ *     cc -DRPI 08.c  (=with own isqrt() instead of sqrtl() from math.h)
  * Enable timer:
  *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 08.c -lm
+ *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c -DRPI 08.c
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) :  0.27 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    :  0.39 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 55.7  µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 0.27 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 0.39 µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 2.28 µs (with isqrt, or 55.7 µs with sqrtl)
  */
 
 #include <stdio.h>
@@ -32,8 +32,8 @@
 
 #define FNAME "../aocinput/2026-08-input.txt"
 #define FSIZE (1<<6)  // 64, needed for my input: 56
-#define SEEDLEN  8  // max seed length, needed for my input: 8
-#define PASSLEN 16  // max pass length, needed for my input: 16
+#define SEEDLEN 8  // max seed length, needed for my input: 8
+#define PASSLEN 16  // max password length, needed for my input: 16
 #define PART2 100000000000000  // part 2 starting offset
 
 static char input[FSIZE];
