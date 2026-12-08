@@ -13,7 +13,7 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 0.27 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 0.23 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 0.39 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 2.28 µs (with isqrt, or 55.7 µs with sqrtl)
  */
@@ -79,7 +79,7 @@ static int64_t tri(const int64_t n)
     return n * (n + 1) / 2;
 }
 
-// From current index after seed (first after seed=0) to index in seed
+// From current index after seed (0=first after seed) to index in seed
 static unsigned org(int64_t ix, const int seedlen)
 {
     while (ix >= 0) {
@@ -89,11 +89,12 @@ static unsigned org(int64_t ix, const int seedlen)
         // n^2 + n - 2x <= 0
         // n <= (sqrt(8x + 1) - 1)/2
     #ifndef RPI
-        const int64_t q = (int64_t)(sqrtl(ix * 8 + 1) - 1) / 2;
+        const int64_t q = (sqrtl(ix * 8 + 1) - 1) / 2;
     #else
         const int64_t q = (isqrt(ix * 8 + 1) - 1) / 2;
     #endif
         const int64_t r = ix - tri(q);
+
         // index        0 12 345 6789 01234
         // seed   abcde|a|cb|edc|caed|ebcae|
         // tri quot     0 1  2   3    4
