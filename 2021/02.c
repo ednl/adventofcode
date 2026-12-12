@@ -7,15 +7,13 @@
  * Compile:
  *     cc -std=c17 -Wall -Wextra -pedantic 02.c
  * Enable timer:
- *     cc -O3 -march=native -mtune=native ../startstoptimer.c 02.c
- * Test output with timer enabled:
- *     ./a.out | tail -n1
+ *     cc -O3 -march=native -mtune=native -DTIMER ../startstoptimer.c 02.c
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) : 0.58 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : ? µs
- *     Raspberry Pi 5 (2.4 GHz)      : ? µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) : 501 ns
+ *     Mac Mini 2020 (M1 3.2 GHz)    : ? ns
+ *     Raspberry Pi 5 (2.4 GHz)      : ? ns
  */
 
 #include <stdio.h>
@@ -36,34 +34,40 @@ int main(void)
     fread(input, 1, FSIZE, f);  // read char-by-char to EOF or max size
     fclose(f);
 
+    unsigned fwd, aim, dep;
+
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    unsigned fwd = 0, aim = 0, dep = 0, x;
     const char *c = input;
-    for (int i = 0; i < N; ++i)
+    fwd = aim = dep = 0;
+    for (unsigned i = 0; i < N; ++i)
         switch (*c) {
-            case 'd':  // down
-                aim += *(c + 5) & 15;  // part 1+2
-                c += 7;
-                break;
-            case 'f':  // forward
-                x = *(c + 8) & 15;
-                fwd += x;        // part 1+2
-                dep += x * aim;  // part 2
-                c += 10;
-                break;
-            case 'u':  // up
-                aim -= *(c + 3) & 15;  // part 1+2
-                c += 5;
-                break;
+        case 'd':  // down
+            aim += *(c + 5) & 15;  // part 1+2
+            c += 7;
+        break;
+        case 'f': {  // forward
+            unsigned x = *(c + 8) & 15;
+            fwd += x;        // part 1+2
+            dep += x * aim;  // part 2
+            c += 10;
         }
-    printf("%u %u\n", fwd * aim, fwd * dep);  // part 1: 2150351, part 2: 1842742223
+        break;
+        case 'u':  // up
+            aim -= *(c + 3) & 15;  // part 1+2
+            c += 5;
+        break;
+        }
 
-#ifdef TIMER
+#ifndef TIMER
+    printf("%u\n%u\n", fwd * aim, fwd * dep);  // 2150351 1842742223
+#else
 }
-fprintf(stderr, "Time: %.0f ns\n", stoptimer_us());  // 1000 loops: µs=ns
+    const double LOOPTIME = stoptimer_us();
+    printf("%u\n%u\n", fwd * aim, fwd * dep);
+    fprintf(stderr, "Time: %.0f ns\n", LOOPTIME);  // 1000 loops: µs=ns
 #endif
 }
