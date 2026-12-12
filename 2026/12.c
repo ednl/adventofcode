@@ -1,6 +1,6 @@
 /**
  * Advent of Code 2026
- * Day 12: ?
+ * Day 12: Unfathomable Workshop
  * https://adventofcode.com/2026/day/12
  * By: E. Dronkert https://github.com/ednl
  *
@@ -19,12 +19,17 @@
 #include <stdio.h>
 #include <unistd.h>  // isatty, fileno
 #ifdef TIMER
-    // #include <string.h>  // memset
     #include "../startstoptimer.h"
 #endif
 
-#define FNAME "../aocinput/2026-12-input.txt"
-#define FSIZE (1U<<12)  // 4096, needed for my input: ?
+#define EXAMPLE 1
+#if EXAMPLE == 1
+    #define FNAME "../aocinput/2026-12-example.txt"
+    #define FSIZE (1<<9)  // 512, needed for example: 294
+#else
+    #define FNAME "../aocinput/2026-12-input.txt"
+    #define FSIZE (1<<15)  // 32768, needed for my input: 27862
+#endif
 
 static char input[FSIZE];
 
@@ -33,11 +38,9 @@ int main(void)
     if (isatty(fileno(stdin))) {
         FILE *f = fopen(FNAME, "rb");
         if (!f) { fputs("File not found: "FNAME"\n", stderr); return 1; }
-        // fread(input, sizeof input, 1, f);  // read whole file at once
         fread(input, 1, sizeof input, f);  // read single bytes until EOF
         fclose(f);
     } else
-        // Read input or example file from pipe or redirected stdin
         fread(input, 1, sizeof input, stdin);  // read single bytes until EOF
 
     unsigned part1, part2;
@@ -45,7 +48,6 @@ int main(void)
 #ifdef TIMER
 starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
-    // memset(data, 0, sizeof data);
 #endif
 
     part1 = 0;
