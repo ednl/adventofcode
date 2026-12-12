@@ -60,7 +60,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
                 c += 5;
                 break;
         }
-    printf("%d %d\n", fwd * aim, fwd * dep);  // part 1: 2150351, part 2: 1842742223
+    printf("%u %u\n", fwd * aim, fwd * dep);  // part 1: 2150351, part 2: 1842742223
 
 #ifdef TIMER
 }
