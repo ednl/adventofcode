@@ -11,7 +11,7 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) :  49.5 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) :  47.2 µs
  *     Mac Mini 2020 (M1 3.2 GHz)    : 134.7 µs
  *     Raspberry Pi 5 (2.4 GHz)      : 257.1 µs
  */
@@ -24,11 +24,9 @@
 
 #define FNAME "../aocinput/2026-04-input.txt"
 #define FSIZE (3U<<13)  // 24576, needed for my input: 24041
-#define LINES (1U<<12)  // 4096, needed for my input: 4041
 
 static char input[FSIZE];
 static char line[FSIZE];  // copy of input without newlines
-static unsigned len[LINES];
 
 static unsigned fit(const char *pat, const unsigned len)
 {
@@ -65,24 +63,16 @@ starttimer();
 for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
-    unsigned lines = 0;
-    const char *s = input, *tmp = input;
+    part1 = 0;
     char *dst = line;
-    while (*s) {
+    for (const char *s = input, *t = input; *s; ) {
         *dst++ = *s++;  // copy without newlines
         if (*s == '\n') {
-            len[lines++] = s - tmp;
-            tmp = ++s;
+            part1 += fit(t, s - t);
+            t = ++s;  // start of next line
         }
     }
     part2 = fit(line, dst - line);
-
-    part1 = 0;
-    s = input;
-    for (unsigned i = 0; i < lines; ++i) {
-        part1 += fit(s, len[i]);
-        s += len[i] + 1;  // skip line +newline
-    }
 
 #ifndef TIMER
     // Part 1: 2259*1 + 612*2 + 606*3 + 282*4 + 174*5 + 72*6 + 29*7 + 7*8 = 7990
