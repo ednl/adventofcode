@@ -12,8 +12,8 @@
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
  *     Macbook Pro 2024 (M4 4.4 GHz) :  47.2 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 134.7 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 257.1 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 118.1 µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 238.8 µs
  */
 
 #include <stdio.h>
