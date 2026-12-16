@@ -66,18 +66,19 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
     unsigned lines = 0;
+    const char *s = input, *tmp = input;
     char *dst = line;
-    for (const char *src = input, *tmp = input; *src; ) {
-        *dst++ = *src++;  // copy without newlines
-        if (*src == '\n') {
-            len[lines++] = src - tmp;
-            tmp = ++src;
+    while (*s) {
+        *dst++ = *s++;  // copy without newlines
+        if (*s == '\n') {
+            len[lines++] = s - tmp;
+            tmp = ++s;
         }
     }
     part2 = fit(line, dst - line);
 
     part1 = 0;
-    const char *s = input;
+    s = input;
     for (unsigned i = 0; i < lines; ++i) {
         part1 += fit(s, len[i]);
         s += len[i] + 1;  // skip line +newline
