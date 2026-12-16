@@ -11,9 +11,9 @@
  * Get minimum runtime from timer output in bash:
  *     m=99999999;for((i=0;i<20000;++i));do t=$(./a.out 2>&1 1>/dev/null|awk '{print $2}');((t<m))&&m=$t&&echo "$m ($i)";done
  * Minimum runtime measurements:
- *     Macbook Pro 2024 (M4 4.4 GHz) :  60 µs
- *     Mac Mini 2020 (M1 3.2 GHz)    : 161 µs
- *     Raspberry Pi 5 (2.4 GHz)      : 306 µs
+ *     Macbook Pro 2024 (M4 4.4 GHz) :  53.3 µs
+ *     Mac Mini 2020 (M1 3.2 GHz)    : 161   µs
+ *     Raspberry Pi 5 (2.4 GHz)      : 306   µs
  */
 
 #include <stdio.h>
@@ -38,21 +38,20 @@ static ssize_t linelen(const char *s)
 
 static unsigned fit(const char *pat, const unsigned len)
 {
-    for (unsigned m = 1; m <= len; ++m) {  // try increasing lengths
+    for (unsigned m = 1;; ++m) {  // try increasing lengths, assume solution exists
         for (unsigned i = 0; i < m; ++i) {  // check all congruent indices
-            char c = 0;
-            for (unsigned j = i; j < len; j += m) {
-                if (pat[j] == '?' || pat[j] == c)  // don't care, or good
-                    continue;
-                if (c)  // previously seen colour is different
+            unsigned j = i;
+            for (; j < len && pat[j] == '?'; j += m);  // skip to first colour
+            const char c = pat[j];
+            j += m;
+            for (; j < len; j += m)
+                if (pat[j] != '?' && pat[j] != c)  // other colour?
                     goto next_m;  // can't be this length
-                c = pat[j];  // first colour seen at this congruent index
-            }
         }
         return m;  // all good so this length works
     next_m:;
     }
-    return 0;  // impossibru
+    // return 0;  // impossibru
 }
 
 int main(void)
