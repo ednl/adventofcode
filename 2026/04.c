@@ -30,7 +30,7 @@ static char line[FSIZE];  // copy of input without newlines
 
 static unsigned fit(const char *pat, const unsigned len)
 {
-    for (unsigned m = 1;; ++m) {  // try increasing lengths
+    for (unsigned m = 1;; ++m) {  // try increasing lengths, assume solution exists
         for (unsigned i = 0; i < m; ++i) {  // check all congruent indices
             unsigned j = i;
             for (; j < len && pat[j] == '?'; j += m);  // skip to first colour
@@ -43,7 +43,6 @@ static unsigned fit(const char *pat, const unsigned len)
         return m;  // all good so this length works
     next_m:;
     }
-    // return 0;  // impossibru (assume solution exists)
 }
 
 int main(void)
@@ -69,7 +68,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
         *dst++ = *s++;  // copy without newlines
         if (*s == '\n') {
             part1 += fit(t, s - t);
-            t = ++s;  // start of next line
+            t = ++s;  // start of next line in input
         }
     }
     part2 = fit(line, dst - line);
