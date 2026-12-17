@@ -26,7 +26,7 @@
 #define FSIZE (3U<<13)  // 24576, needed for my input: 24041
 
 static char input[FSIZE];
-static char line[FSIZE];  // copy of input without newlines
+static char oneline[FSIZE];  // copy of input without newlines
 
 static unsigned fit(const char *pat, const unsigned len)
 {
@@ -63,7 +63,7 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
 #endif
 
     part1 = 0;
-    char *dst = line;
+    char *dst = oneline;
     for (const char *s = input, *t = input; *s; ) {
         *dst++ = *s++;  // copy without newlines
         if (*s == '\n') {
@@ -71,11 +71,12 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
             t = ++s;  // start of next line in input
         }
     }
-    part2 = fit(line, dst - line);
+    part2 = fit(oneline, dst - oneline);
 
 #ifndef TIMER
-    // Part 1: 2259*1 + 612*2 + 606*3 + 282*4 + 174*5 + 72*6 + 29*7 + 7*8 = 7990
-    printf("%u\n%u\n", part1, part2);  // 7990 1729
+    // Part 1: 7990 (= 2259*1 + 612*2 + 606*3 + 282*4 + 174*5 + 72*6 + 29*7 + 7*8)
+    // Part 2: 1729
+    printf("%u\n%u\n", part1, part2);
 #else
 }
     const double LOOPTIME = stoptimer_us();
