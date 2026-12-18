@@ -1,6 +1,6 @@
 /**
  * Advent of Code 2026
- * Day 11: ?
+ * Day 11: Sprawling Warehouse
  * https://adventofcode.com/2026/day/11
  * By: E. Dronkert https://github.com/ednl
  *
@@ -167,12 +167,12 @@ for (int TIMERLOOP = 0; TIMERLOOP < 1000; ++TIMERLOOP) {
             i.f.b = readnum(&s);
             s += 6;
         }
-        if (*s == ' ') {
+        if (*s == ' ') {  // restricted range?
             s += 8;
-            i.g.a = *s - ('<' + 1);
+            i.g.a = *s - ('<' + 1);  // '<':-1, '>':+1
             s += 2;
             i.g.b = -i.g.a * readnum(&s);
-        }
+        }  // else i.g.a=0
         instr[n] = i;
     }
 
